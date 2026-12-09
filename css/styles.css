@@ -70,7 +70,7 @@ h2 { margin: 0 0 1.8rem; font-size: clamp(1.8rem, 5vw, 2.7rem); letter-spacing: 
 }
 .btn-primary:hover { background: linear-gradient(180deg, #827050, #4a402f); border-color: var(--gold-soft); }
 .btn .arrow { color: var(--gold-soft); font-size: 1.1rem; }
-#menu-install { border-color: rgba(185,155,99,0.42); color: var(--gold-soft); }
+#menu-fullscreen { border-color: rgba(185,155,99,0.42); color: var(--gold-soft); }
 .wide { width: 100%; margin-top: 1.2rem; }
 .back-link { background: none; border: 0; color: var(--muted); padding: 0; margin-bottom: 1.8rem; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.75rem; }
 .back-link:hover { color: var(--gold); }
@@ -103,6 +103,8 @@ h2 { margin: 0 0 1.8rem; font-size: clamp(1.8rem, 5vw, 2.7rem); letter-spacing: 
 .stat { display: flex; flex-direction: column; gap: 0.25rem; }
 .stat span { font-family: Georgia, serif; font-size: 1.65rem; color: var(--gold-soft); }
 .stat small { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); }
+.credit { margin: 1.5rem 0 0; font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+.credit span { color: var(--gold-soft); font-weight: 700; }
 
 /* ── Difficulty / categories ────────────────────────────────── */
 .difficulty-grid { display: grid; gap: 0.75rem; }

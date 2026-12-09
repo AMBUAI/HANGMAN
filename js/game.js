@@ -358,6 +358,38 @@
 
   function bind() {
     $('menu-play').addEventListener('click', function () { HangmanAudio.unlock(); startRound(); });
+
+    var fsBtn = $('menu-fullscreen');
+    if (fsBtn) {
+      var getFsEl = function () {
+        return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+      };
+      var syncFsBtn = function () {
+        var active = !!getFsEl();
+        fsBtn.textContent = active ? 'Exit Full Screen' : 'Full Screen';
+        fsBtn.setAttribute('aria-pressed', String(active));
+      };
+      fsBtn.addEventListener('click', function () {
+        HangmanAudio.unlock();
+        HangmanAudio.play('click');
+        if (!getFsEl()) {
+          var el = document.documentElement;
+          var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req) {
+            Promise.resolve(req.call(el)).catch(function () { /* blocked by browser */ });
+          }
+        } else {
+          var exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit) {
+            Promise.resolve(exit.call(document)).catch(function () { /* ignore */ });
+          }
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsBtn);
+      document.addEventListener('webkitfullscreenchange', syncFsBtn);
+      syncFsBtn();
+    }
+
     $('howto-play').addEventListener('click', startRound);
     $('difficulty-continue').addEventListener('click', startRound);
     $('categories-continue').addEventListener('click', startRound);

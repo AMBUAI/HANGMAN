@@ -5,14 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
 <meta name="description" content="HANGMAN — a dark, atmospheric word-guessing game.">
-<meta name="application-name" content="HANGMAN">
-<meta name="apple-mobile-web-app-title" content="HANGMAN">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>HANGMAN — A Dark Word Game</title>
-<link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/favicon.ico" sizes="32x32 64x64">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
@@ -36,7 +30,7 @@
       <p class="tagline">One letter at a time.<br>The picture finishes itself.</p>
       <nav class="menu-buttons" aria-label="Main menu">
         <button class="btn btn-primary" id="menu-play">Play <span class="arrow">→</span></button>
-        <button class="btn" id="menu-install" hidden>Install Game</button>
+        <button class="btn" id="menu-fullscreen">Full Screen</button>
         <button class="btn" data-goto="difficulty">Choose Difficulty</button>
         <button class="btn" data-goto="categories">Categories</button>
         <button class="btn" data-goto="howto">How to Play</button>
@@ -47,6 +41,7 @@
         <div class="stat"><span id="stat-streak">0</span><small>BEST STREAK</small></div>
         <div class="stat"><span id="stat-rounds">0</span><small>ROUNDS</small></div>
       </div>
+      <p class="credit">Developed by <span>PRAKALP STUDIOS</span></p>
     </div>
   </section>
 
@@ -193,7 +188,6 @@
 <script src="js/words.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
-<script src="js/pwa.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
