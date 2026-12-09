@@ -2,5 +2,6 @@ node_modules
 .git
 bun.lock
 dist
+public
 .DS_Store
 Thumbs.db

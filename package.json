@@ -8,8 +8,5 @@
     "start": "node server.js",
     "build": "node --check server.js && node --check build.js && node --check js/words.js && node --check js/audio.js && node --check js/art.js && node --check js/game.js && node build.js",
     "lint": "node --check server.js && node --check build.js && node --check js/words.js && node --check js/audio.js && node --check js/art.js && node --check js/game.js"
-  },
-  "dependencies": {
-    "express": "^4.21.2"
   }
 }
