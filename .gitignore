@@ -16,6 +16,10 @@ logs/
 .env.local
 .env.*.local
 
+# build & lockfiles
+dist/
+bun.lock
+
 # misc
 .DS_Store
 Thumbs.db
