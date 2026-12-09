@@ -1,0 +1,5 @@
+{
+  "name": "HANGMAN — A Dark Word Game",
+  "description": "A dark, atmospheric word-guessing game. Guess letters before the illustrated figure is assembled.",
+  "requestFramePermissions": []
+}
