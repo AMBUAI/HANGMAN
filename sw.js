@@ -1,5 +1,5 @@
 /* HANGMAN — offline app shell. Bump CACHE_VERSION whenever files change. */
-var CACHE_VERSION = 'hangman-shell-v3';
+var CACHE_VERSION = 'hangman-shell-v5';
 var APP_SHELL = [
   './',
   './index.html',

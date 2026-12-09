@@ -118,24 +118,58 @@
   }
 
   /* ── Rope (final stage) ─────────────────────────────────────── */
-  function drawRope(ctx) {
+  function drawRope(ctx, tension, stretchPx, gripPullX, bloodAmt) {
+    tension = tension || 0;
+    stretchPx = stretchPx || 0;
+    gripPullX = gripPullX || 0;
+    bloodAmt = bloodAmt || 0;
+    var bottomY = 199 + stretchPx;
+    var curveX = 2 * (1 - clamp(tension, 0, 1));
+    var midPull = gripPullX;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#4c4335'; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.moveTo(240, 103); ctx.bezierCurveTo(238, 132, 242, 166, 240, 199); ctx.stroke();
+    ctx.strokeStyle = '#4c4335'; ctx.lineWidth = 10 - tension * 0.6;
+    ctx.beginPath(); ctx.moveTo(240, 103); ctx.bezierCurveTo(240 - curveX + midPull, 124, 240 + curveX, 166, 240, bottomY); ctx.stroke();
     ctx.strokeStyle = '#9d8f72'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(238, 103); ctx.bezierCurveTo(236, 132, 240, 166, 238, 199); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(238, 103); ctx.bezierCurveTo(238 - curveX + midPull, 124, 238 + curveX, 166, 238, bottomY); ctx.stroke();
     ctx.strokeStyle = 'rgba(28,23,18,0.7)'; ctx.lineWidth = 1.5;
-    for (var y = 112; y < 196; y += 9) {
-      var x = 239 + Math.sin(y * 0.08) * 1.5;
+    for (var y = 112; y < bottomY - 3; y += 9) {
+      var pullBias = y < 145 ? midPull * (1 - Math.abs(y - 122) / 30) : 0;
+      var x = 239 + pullBias + Math.sin(y * 0.08) * (1.5 - tension * 0.9);
       ctx.beginPath(); ctx.moveTo(x - 4, y - 3); ctx.lineTo(x + 4, y + 3); ctx.stroke();
     }
-    // Knot around the neck.
-    ctx.strokeStyle = '#8a7b60'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.ellipse(240, 203, 17, 7, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = '#5c513e'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(247, 205); ctx.quadraticCurveTo(259, 216, 252, 232); ctx.stroke();
+    // Blood smeared onto the upper rope where his hand claws and slips.
+    if (bloodAmt > 0.02) {
+      ctx.strokeStyle = 'rgba(116,18,18,' + (0.72 * bloodAmt) + ')';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(239 + midPull * 0.6, 114); ctx.lineTo(239 + midPull * 0.3, 131); ctx.stroke();
+    }
+    // Back loop of the noose behind the neck.
+    var knotY = bottomY + 4;
+    ctx.strokeStyle = '#6f624c'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(240, knotY, 17, 7, 0, Math.PI, Math.PI * 2); ctx.stroke();
+  }
+
+  function drawFrontNoose(ctx, stretchPx, bloodAmt) {
+    stretchPx = stretchPx || 0;
+    bloodAmt = bloodAmt || 0;
+    var knotY = 203 + stretchPx;
+    ctx.save();
+    ctx.lineCap = 'round';
+    // Front loop tightly cinching the neck.
+    ctx.strokeStyle = '#8a7b60'; ctx.lineWidth = 6.2;
+    ctx.beginPath(); ctx.ellipse(240, knotY, 17, 7, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = '#5c513e'; ctx.lineWidth = 5.2;
+    ctx.beginPath(); ctx.moveTo(247, knotY + 2); ctx.quadraticCurveTo(259, knotY + 13, 252, knotY + 29); ctx.stroke();
     ctx.strokeStyle = '#a19478'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.ellipse(240, 202, 16, 6, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(240, knotY - 1, 16, 6, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+    // Soaked crimson stain on the noose knot from the lacerated neck.
+    if (bloodAmt > 0.02) {
+      ctx.strokeStyle = 'rgba(112,18,18,' + (0.78 * bloodAmt) + ')'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.ellipse(240, knotY + 1, 16, 6.2, 0, 0.15, Math.PI - 0.15); ctx.stroke();
+      ctx.strokeStyle = 'rgba(96,14,14,' + (0.65 * bloodAmt) + ')'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(248, knotY + 4); ctx.quadraticCurveTo(257, knotY + 13, 252, knotY + 24); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /* ── Legs and boots ─────────────────────────────────────────── */
@@ -163,31 +197,92 @@
     }
   }
 
-  function drawLegLeft(ctx) {
+  function drawLegLeft(ctx, hipAngle, kneeAngle, bootAngle) {
+    hipAngle = hipAngle || 0;
+    kneeAngle = kneeAngle || 0;
+    bootAngle = bootAngle || 0;
+
+    if (Math.abs(hipAngle) < 0.001 && Math.abs(kneeAngle) < 0.001 && Math.abs(bootAngle) < 0.001) {
+      ctx.fillStyle = clothFill(ctx, '#444348', '#222226');
+      ctx.beginPath();
+      ctx.moveTo(202, 364);
+      ctx.bezierCurveTo(196, 400, 195, 436, 194, 466);
+      ctx.bezierCurveTo(192, 498, 190, 530, 187, 557);
+      ctx.lineTo(215, 559);
+      ctx.bezierCurveTo(217, 528, 219, 494, 223, 466);
+      ctx.bezierCurveTo(227, 434, 231, 398, 233, 366);
+      ctx.closePath(); ctx.fill(); outline(ctx, 2.2);
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(222, 372); ctx.bezierCurveTo(216, 424, 210, 486, 205, 548); ctx.stroke();
+      ctx.strokeStyle = 'rgba(205,199,186,0.07)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(203, 380); ctx.bezierCurveTo(199, 430, 197, 500, 193, 548); ctx.stroke();
+      // Knee seam.
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(194, 466); ctx.quadraticCurveTo(208, 472, 222, 466); ctx.stroke();
+      drawBootLeft(ctx);
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(216, 366);
+    ctx.rotate(hipAngle);
+    ctx.translate(-216, -366);
+
+    // Thigh down to rounded knee cap.
     ctx.fillStyle = clothFill(ctx, '#444348', '#222226');
     ctx.beginPath();
     ctx.moveTo(202, 364);
-    ctx.bezierCurveTo(196, 400, 195, 436, 194, 466);
-    ctx.bezierCurveTo(192, 498, 190, 530, 187, 557);
-    ctx.lineTo(215, 559);
-    ctx.bezierCurveTo(217, 528, 219, 494, 223, 466);
-    ctx.bezierCurveTo(227, 434, 231, 398, 233, 366);
+    ctx.bezierCurveTo(196, 400, 195, 436, 194, 468);
+    ctx.quadraticCurveTo(208, 477, 222, 468);
+    ctx.bezierCurveTo(227, 435, 231, 398, 233, 366);
+    ctx.closePath(); ctx.fill(); outline(ctx, 2.2);
+
+    ctx.strokeStyle = 'rgba(0,0,0,0.26)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(222, 372); ctx.bezierCurveTo(218, 405, 214, 436, 211, 463); ctx.stroke();
+    ctx.strokeStyle = 'rgba(205,199,186,0.07)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(203, 380); ctx.bezierCurveTo(200, 412, 198, 440, 196, 463); ctx.stroke();
+
+    // Articulated calf + boot from the knee joint.
+    ctx.save();
+    ctx.translate(208, 466);
+    ctx.rotate(kneeAngle);
+    ctx.translate(-208, -466);
+
+    ctx.fillStyle = clothFill(ctx, '#444348', '#222226');
+    ctx.beginPath();
+    ctx.moveTo(194, 465);
+    ctx.quadraticCurveTo(208, 457, 222, 465);
+    ctx.bezierCurveTo(219, 495, 217, 528, 215, 559);
+    ctx.lineTo(187, 557);
+    ctx.bezierCurveTo(190, 530, 192, 498, 194, 465);
     ctx.closePath(); ctx.fill(); outline(ctx, 2.2);
 
     ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(222, 372); ctx.bezierCurveTo(216, 424, 210, 486, 205, 548); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(211, 472); ctx.bezierCurveTo(209, 500, 207, 526, 205, 548); ctx.stroke();
     ctx.strokeStyle = 'rgba(205,199,186,0.07)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(203, 380); ctx.bezierCurveTo(199, 430, 197, 500, 193, 548); ctx.stroke();
-    // Knee seam.
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(194, 466); ctx.quadraticCurveTo(208, 472, 222, 466); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(197, 472); ctx.bezierCurveTo(196, 502, 195, 528, 193, 548); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.32)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(195, 466); ctx.quadraticCurveTo(208, 472, 221, 466); ctx.stroke();
+
+    ctx.save();
+    ctx.translate(202, 553);
+    ctx.rotate(bootAngle);
+    ctx.translate(-202, -553);
     drawBootLeft(ctx);
+    ctx.restore();
+
+    ctx.restore();
+    ctx.restore();
   }
 
   /* ── Arms and hands ─────────────────────────────────────────── */
-  function drawHandLeft(ctx) {
+  function drawHandLeft(ctx, clench, bloodAmt, handTremor) {
+    clench = clamp(clench || 0, 0, 1);
+    bloodAmt = clamp(bloodAmt || 0, 0, 1);
+    handTremor = handTremor || 0;
     ctx.save();
-    ctx.translate(149, 392); ctx.rotate(0.06);
+    ctx.translate(149, 392); ctx.rotate(0.06 - clench * 0.16 + handTremor);
     ctx.fillStyle = skinFill(ctx);
     // Palm.
     ctx.beginPath();
@@ -196,12 +291,24 @@
     ctx.bezierCurveTo(-2, 21, 7, 20, 10, 15);
     ctx.bezierCurveTo(14, 9, 13, -1, 10, -8);
     ctx.closePath(); ctx.fill(); outline(ctx, 2);
-    // Fingers, each a full anatomical capsule with a subtle nail.
-    var fingers = [[-10, 14, 5, 21], [-4, 16, 5, 25], [2, 16, 5, 23], [8, 14, 5, 18]];
-    fingers.forEach(function (f, i) {
+
+    // Blood smear on palm/knuckles from clawing the neck and hemp rope.
+    if (bloodAmt > 0.02) {
+      ctx.fillStyle = 'rgba(116,18,18,' + (0.65 * bloodAmt) + ')';
+      ctx.beginPath(); ctx.ellipse(0, 9, 8.5, 6.5, 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Fingers, curling hard inward when clawing or spasming.
+    var flex = 1 - clench * 0.42;
+    var fingers = [[-10, 14, 5, 21 * flex], [-4, 16, 5, 25 * flex], [2, 16, 5, 23 * flex], [8, 14, 5, 18 * flex]];
+    fingers.forEach(function (f) {
       capsule(ctx, f[0], f[1], f[2], f[3], 2.4); ctx.fill(); outline(ctx, 1.7);
+      if (bloodAmt > 0.02) {
+        ctx.fillStyle = 'rgba(124,18,18,' + (0.82 * bloodAmt) + ')';
+        capsule(ctx, f[0] + 0.5, f[1] + f[3] * 0.45, f[2] - 1, f[3] * 0.52, 2); ctx.fill();
+      }
       ctx.fillStyle = 'rgba(226,209,183,0.35)';
-      capsule(ctx, f[0] + 1, f[1] + 2, f[2] - 2, 4, 1.5); ctx.fill();
+      capsule(ctx, f[0] + 1, f[1] + 2, f[2] - 2, Math.max(2, 4 * flex), 1.5); ctx.fill();
       ctx.fillStyle = skinFill(ctx);
     });
     // Thumb.
@@ -209,6 +316,10 @@
     ctx.moveTo(-10, -3); ctx.bezierCurveTo(-19, 3, -21, 12, -16, 16);
     ctx.bezierCurveTo(-13, 17, -11, 11, -8, 6); ctx.closePath();
     ctx.fill(); outline(ctx, 1.8);
+    if (bloodAmt > 0.02) {
+      ctx.fillStyle = 'rgba(122,18,18,' + (0.75 * bloodAmt) + ')';
+      ctx.beginPath(); ctx.arc(-15, 12, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.strokeStyle = 'rgba(70,53,39,0.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(-4, 18); ctx.quadraticCurveTo(1, 20, 7, 17); ctx.stroke();
     ctx.restore();
@@ -232,7 +343,7 @@
     ctx.beginPath(); ctx.moveTo(160, 232); ctx.quadraticCurveTo(151, 268, 154, 296); ctx.stroke();
   }
 
-  function drawForearmHandLeft(ctx) {
+  function drawForearmHandLeft(ctx, clench, bloodAmt, handTremor) {
     // Exposed forearm with elbow taper.
     ctx.fillStyle = skinFill(ctx);
     ctx.beginPath();
@@ -245,29 +356,36 @@
     ctx.beginPath(); ctx.moveTo(160, 322); ctx.quadraticCurveTo(151, 347, 149, 373); ctx.stroke();
     // Elbow crease.
     ctx.beginPath(); ctx.moveTo(153, 322); ctx.quadraticCurveTo(160, 326, 169, 321); ctx.stroke();
-    drawHandLeft(ctx);
+    drawHandLeft(ctx, clench, bloodAmt, handTremor);
   }
 
-  function drawArmLeft(ctx, reach) {
-    reach = clamp(reach || 0, 0, 1);
-    if (reach < 0.001) {
+  function drawArmLeft(ctx, reach, elbowBias, shoulderSway, shoulderY, targetShoulder, targetElbow, clenchAmt, bloodAmt, handTremor) {
+    reach = clamp(reach || 0, 0, 1.15);
+    elbowBias = elbowBias || 0;
+    shoulderSway = shoulderSway || 0;
+    shoulderY = shoulderY || 0;
+    targetShoulder = targetShoulder != null ? targetShoulder : -0.78;
+    targetElbow = targetElbow != null ? targetElbow : -2.23;
+    clenchAmt = clenchAmt != null ? clenchAmt : clamp(reach, 0, 1) * 0.9;
+
+    if (reach < 0.001 && Math.abs(shoulderSway) < 0.001 && Math.abs(shoulderY) < 0.01 && (bloodAmt || 0) < 0.01) {
       drawSleeveLeft(ctx);
-      drawForearmHandLeft(ctx);
+      drawForearmHandLeft(ctx, 0, 0, 0);
       return;
     }
-    // During the struggle the upper arm swings inward and the forearm folds
-    // up so both hands claw at the rope around the neck.
-    var shoulder = [184, 226], elbow = [153, 315];
+    var shoulder = [184, 226];
+    var elbow = [153, 315];
     ctx.save();
+    ctx.translate(0, shoulderY);
     ctx.translate(shoulder[0], shoulder[1]);
-    ctx.rotate(-0.78 * reach);
+    ctx.rotate(targetShoulder * reach + shoulderSway);
     ctx.translate(-shoulder[0], -shoulder[1]);
     drawSleeveLeft(ctx);
     ctx.save();
     ctx.translate(elbow[0], elbow[1]);
-    ctx.rotate(-2.23 * reach);
+    ctx.rotate(targetElbow * reach + elbowBias);
     ctx.translate(-elbow[0], -elbow[1]);
-    drawForearmHandLeft(ctx);
+    drawForearmHandLeft(ctx, clenchAmt, bloodAmt, handTremor);
     ctx.restore();
     ctx.restore();
   }
@@ -280,10 +398,39 @@
   }
 
   /* ── Torso ──────────────────────────────────────────────────── */
-  function drawTorso(ctx) {
+  function drawTorso(ctx, chestHeave, pulse, shoulderY, bloodAmt) {
+    chestHeave = chestHeave || 0;
+    pulse = pulse || 0;
+    shoulderY = shoulderY || 0;
+    bloodAmt = clamp(bloodAmt || 0, 0, 1);
+
+    ctx.save();
+    // Subtle chest expansion & shoulder shrug during gasping/palpitation,
+    // anchored at the waist so the belt stays aligned with the hips.
+    if (Math.abs(chestHeave) > 0.001 || Math.abs(pulse) > 0.001 || Math.abs(shoulderY) > 0.01) {
+      var sx = 1 + chestHeave * 0.035 + pulse * 0.016;
+      var sy = 1 + chestHeave * 0.022 - shoulderY * 0.004;
+      ctx.translate(240, 358);
+      ctx.scale(sx, sy);
+      ctx.translate(-240, -358);
+    }
+
     // Undershirt at the collar.
     ctx.fillStyle = '#b6a78e';
     ctx.beginPath(); ctx.moveTo(221, 207); ctx.lineTo(240, 253); ctx.lineTo(259, 207); ctx.closePath(); ctx.fill();
+
+    // Heavy blood soaking down into the pale undershirt from the neck & mouth.
+    if (bloodAmt > 0.02) {
+      ctx.fillStyle = 'rgba(110,16,18,' + (0.86 * bloodAmt) + ')';
+      ctx.beginPath();
+      ctx.moveTo(222, 207);
+      ctx.bezierCurveTo(225, 226, 231, 240, 240, 253);
+      ctx.bezierCurveTo(249, 239, 254, 224, 258, 207);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(84,12,14,' + (0.7 * bloodAmt) + ')';
+      ctx.beginPath();
+      ctx.ellipse(239, 226, 11 * bloodAmt, 16 * bloodAmt, 0.08, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Main shirt.
     ctx.fillStyle = clothFill(ctx, '#3b3a3e', '#1b1b1e');
@@ -311,6 +458,27 @@
       });
     });
 
+    // Dark blood streaks running down the front of the waistcoat & shirt.
+    if (bloodAmt > 0.15) {
+      var chestBlood = clamp((bloodAmt - 0.15) / 0.85, 0, 1);
+      ctx.strokeStyle = 'rgba(98,14,16,' + (0.78 * chestBlood) + ')';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(239, 252); ctx.bezierCurveTo(237, 278, 241, 306, 237, 252 + 88 * chestBlood); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(246, 246); ctx.bezierCurveTo(249, 270, 244, 294, 247, 246 + 68 * chestBlood); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(231, 242); ctx.bezierCurveTo(228, 265, 232, 286, 229, 242 + 60 * chestBlood); ctx.stroke();
+    }
+
+    // Subtle localized heartbeat/palpitation impulse under the left waistcoat.
+    if (pulse > 0.02) {
+      var hg = ctx.createRadialGradient(223, 276, 1, 223, 276, 22);
+      hg.addColorStop(0, 'rgba(220,208,185,' + (0.14 * pulse) + ')');
+      hg.addColorStop(1, 'rgba(220,208,185,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.ellipse(223, 276, 22, 18, -0.15, 0, Math.PI * 2); ctx.fill();
+    }
+
     // Collar points.
     [1, -1].forEach(function (side) {
       mirroredPart(ctx, side, function () {
@@ -325,15 +493,15 @@
     ctx.beginPath(); ctx.moveTo(240, 252); ctx.lineTo(240, 350); ctx.stroke();
     [266, 290, 314, 338].forEach(function (y) {
       ctx.fillStyle = '#8d836e';
-      ctx.beginPath(); ctx.arc(240, y, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(240, y + (pulse > 0.2 && y < 300 ? -pulse * 0.8 : 0), 2.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.beginPath(); ctx.arc(240.8, y + 0.6, 1, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Fabric folds.
-    ctx.strokeStyle = 'rgba(212,204,188,0.055)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(210, 262); ctx.quadraticCurveTo(214, 304, 208, 344); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(270, 262); ctx.quadraticCurveTo(266, 304, 272, 344); ctx.stroke();
+    // Fabric folds (sharpening slightly as the chest strains).
+    ctx.strokeStyle = 'rgba(212,204,188,' + (0.055 + chestHeave * 0.045) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(210, 262); ctx.quadraticCurveTo(214 - chestHeave * 3, 304, 208, 344); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(270, 262); ctx.quadraticCurveTo(266 + chestHeave * 3, 304, 272, 344); ctx.stroke();
 
     // Belt and buckle.
     ctx.fillStyle = '#171516'; ctx.fillRect(194, 350, 92, 16);
@@ -342,21 +510,48 @@
     ctx.fillStyle = '#1a1919'; ctx.fillRect(231, 353, 18, 10);
     ctx.strokeStyle = 'rgba(222,206,169,0.35)'; ctx.lineWidth = 1;
     ctx.strokeRect(227, 349, 26, 18);
+    ctx.restore();
   }
 
   /* ── Head and face ──────────────────────────────────────────── */
-  function drawHead(ctx, dead, win, blink, struggle) {
+  function drawHead(ctx, dead, win, blink, struggle, headTilt, jawStrain, asphyxia, bloodAmt, eyeJitterX, eyeJitterY) {
     struggle = struggle || 0;
+    headTilt = headTilt || 0;
+    jawStrain = jawStrain || 0;
+    asphyxia = clamp(asphyxia || 0, 0, 1);
+    bloodAmt = clamp(bloodAmt || 0, 0, 1);
+    eyeJitterX = eyeJitterX || 0;
+    eyeJitterY = eyeJitterY || 0;
     ctx.save();
     ctx.translate(240, 208);
-    ctx.rotate(-0.045 + dead * 0.085 - win * 0.02 + struggle * 0.02);
+    ctx.rotate(-0.045 + dead * 0.13 - win * 0.02 + headTilt);
     ctx.translate(-240, -208);
 
-    // Neck.
+    // Neck (with tensed sternocleidomastoid cords & bruised ligature laceration).
     ctx.fillStyle = skinFill(ctx);
     ctx.beginPath();
     ctx.moveTo(224, 188); ctx.lineTo(256, 188); ctx.lineTo(254, 216); ctx.lineTo(226, 216);
     ctx.closePath(); ctx.fill(); outline(ctx, 2.2);
+    if (asphyxia > 0.02) {
+      ctx.fillStyle = 'rgba(92,26,34,' + (0.34 * asphyxia) + ')';
+      ctx.fillRect(225, 190, 30, 25);
+    }
+    if (struggle > 0.05) {
+      ctx.strokeStyle = 'rgba(72,38,34,' + (0.52 * struggle) + ')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(230, 193); ctx.quadraticCurveTo(235, 204, 232, 214); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(250, 193); ctx.quadraticCurveTo(245, 204, 248, 214); ctx.stroke();
+    }
+    // Raw ligature burn & bleeding around the noose groove.
+    if (bloodAmt > 0.02 || asphyxia > 0.15) {
+      var wound = Math.max(asphyxia * 0.7, bloodAmt);
+      ctx.strokeStyle = 'rgba(92,16,18,' + (0.85 * wound) + ')'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.moveTo(225, 205); ctx.quadraticCurveTo(240, 212, 255, 205); ctx.stroke();
+      if (bloodAmt > 0.05) {
+        ctx.strokeStyle = 'rgba(130,20,20,' + (0.85 * bloodAmt) + ')'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(231, 208); ctx.lineTo(230, 216); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(244, 209); ctx.lineTo(245, 216); ctx.stroke();
+      }
+    }
     ctx.strokeStyle = 'rgba(72,52,38,0.3)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(228, 207); ctx.quadraticCurveTo(240, 214, 252, 207); ctx.stroke();
 
@@ -364,6 +559,11 @@
     ctx.fillStyle = '#a88e70';
     ctx.beginPath(); ctx.ellipse(207, 166, 8, 13, -0.12, 0, Math.PI * 2); ctx.fill(); outline(ctx, 1.8);
     ctx.beginPath(); ctx.ellipse(273, 166, 8, 13, 0.12, 0, Math.PI * 2); ctx.fill(); outline(ctx, 1.8);
+    if (asphyxia > 0.05) {
+      ctx.fillStyle = 'rgba(104,26,34,' + (0.38 * asphyxia) + ')';
+      ctx.beginPath(); ctx.ellipse(207, 166, 7, 12, -0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(273, 166, 7, 12, 0.12, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.strokeStyle = 'rgba(70,50,36,0.4)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(206, 166, 4, 0.6, 5.5); ctx.stroke();
     ctx.beginPath(); ctx.arc(274, 166, 4, 3.7, 8.5); ctx.stroke();
@@ -377,12 +577,38 @@
     ctx.bezierCurveTo(247, 203, 233, 203, 227, 199);
     ctx.bezierCurveTo(213, 190, 206, 174, 208, 155);
     ctx.bezierCurveTo(209, 136, 222, 124, 240, 124);
-    ctx.closePath(); ctx.fill(); outline(ctx, 2.4);
+    ctx.closePath(); ctx.fill();
 
-    // Cheek and jaw shading.
-    ctx.fillStyle = 'rgba(80,58,42,0.12)';
+    // Congested dark purple-red asphyxiation flush & sunken shadows.
+    if (asphyxia > 0.02) {
+      var flush = ctx.createRadialGradient(240, 168, 6, 240, 166, 44);
+      flush.addColorStop(0, 'rgba(98,26,34,' + (0.36 * asphyxia) + ')');
+      flush.addColorStop(0.7, 'rgba(76,20,30,' + (0.44 * asphyxia) + ')');
+      flush.addColorStop(1, 'rgba(56,16,24,' + (0.28 * asphyxia) + ')');
+      ctx.fillStyle = flush;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(240, 124);
+    ctx.bezierCurveTo(258, 124, 271, 136, 272, 155);
+    ctx.bezierCurveTo(274, 174, 267, 190, 253, 199);
+    ctx.bezierCurveTo(247, 203, 233, 203, 227, 199);
+    ctx.bezierCurveTo(213, 190, 206, 174, 208, 155);
+    ctx.bezierCurveTo(209, 136, 222, 124, 240, 124);
+    ctx.closePath(); outline(ctx, 2.4);
+
+    // Cheek and jaw shading (deepening as blood drains/pools).
+    ctx.fillStyle = 'rgba(80,58,42,' + (0.12 + asphyxia * 0.14) + ')';
     ctx.beginPath(); ctx.ellipse(224, 179, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(256, 179, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Bulging temple/forehead veins under extreme blood pressure.
+    if (asphyxia > 0.1) {
+      ctx.strokeStyle = 'rgba(86,28,36,' + (0.48 * asphyxia) + ')'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(216, 146); ctx.quadraticCurveTo(220, 151, 218, 157); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(264, 146); ctx.quadraticCurveTo(260, 151, 262, 157); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(234, 141); ctx.quadraticCurveTo(238, 147, 236, 151); ctx.stroke();
+    }
 
     // Hair, short and uneven.
     ctx.fillStyle = '#1d1b1c';
@@ -398,37 +624,55 @@
     ctx.strokeStyle = 'rgba(158,145,128,0.16)'; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(219, 137); ctx.quadraticCurveTo(238, 126, 259, 137); ctx.stroke();
 
-    // Brows — pulled up while he fights for air.
-    var lift = struggle * 4.5;
+    // Brows — pulled up tightly in terror while choking.
+    var lift = struggle * 5.2;
     ctx.strokeStyle = '#2b2421'; ctx.lineWidth = 4.2;
     ctx.beginPath(); ctx.moveTo(221, 154 + dead * 2 - lift); ctx.quadraticCurveTo(229, 150 + dead * 2 - lift, 238, 153 + dead * 2 - lift); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(242, 153 + dead * 2 - lift); ctx.quadraticCurveTo(251, 150 + dead * 2 - lift, 259, 154 + dead * 2 - lift); ctx.stroke();
 
-    // Eyes — wide during the struggle, then closed for good.
-    var closed = dead > 0.55 || blink;
-    var eyeOpen = 1 + struggle * 0.45;
+    // Eyes — bulging, bloodshot and darting during struggle, then sunken/half-shut or closed.
+    var closed = dead > 0.65 || blink;
+    var eyeOpen = 1 + struggle * 0.65;
     if (closed) {
-      ctx.strokeStyle = '#3a2c25'; ctx.lineWidth = 2.2;
+      // Dark bruised eyelids when dead.
+      ctx.fillStyle = 'rgba(72,26,30,' + (0.45 * dead) + ')';
+      ctx.beginPath(); ctx.ellipse(229, 164, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(251, 164, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#322020'; ctx.lineWidth = 2.3;
       ctx.beginPath(); ctx.moveTo(221, 164); ctx.quadraticCurveTo(229, 168, 238, 164); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(242, 164); ctx.quadraticCurveTo(251, 168, 259, 164); ctx.stroke();
     } else {
       [229, 251].forEach(function (ex) {
-        ctx.fillStyle = '#ded4c3';
+        ctx.fillStyle = asphyxia > 0.2 ? '#dfcbbd' : '#ded4c3';
         ctx.beginPath();
         ctx.moveTo(ex - 8, 163);
         ctx.quadraticCurveTo(ex, 163 - 7 * eyeOpen, ex + 8, 163);
         ctx.quadraticCurveTo(ex, 163 + 6 * eyeOpen, ex - 8, 163);
-        ctx.closePath(); ctx.fill(); outline(ctx, 1.3);
+        ctx.closePath(); ctx.fill();
+        // Bloodshot capillaries across the sclera.
+        if (asphyxia > 0.08) {
+          ctx.strokeStyle = 'rgba(154,24,26,' + (0.72 * asphyxia) + ')'; ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(ex - 7, 163); ctx.lineTo(ex - 3, 162); ctx.lineTo(ex - 5, 165); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ex + 7, 163); ctx.lineTo(ex + 3, 164); ctx.lineTo(ex + 4, 161); ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(ex - 8, 163);
+        ctx.quadraticCurveTo(ex, 163 - 7 * eyeOpen, ex + 8, 163);
+        ctx.quadraticCurveTo(ex, 163 + 6 * eyeOpen, ex - 8, 163);
+        ctx.closePath(); outline(ctx, 1.3);
+
+        var px = ex + eyeJitterX;
+        var py = 163 + eyeJitterY;
         ctx.fillStyle = '#5d5042';
-        ctx.beginPath(); ctx.arc(ex, 163, 3.5 - struggle * 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, 3.5 - struggle * 1.1, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#100e0e';
-        ctx.beginPath(); ctx.arc(ex, 163, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, 1.8 - struggle * 0.4, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.beginPath(); ctx.arc(ex - 1.2, 161.8, 0.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px - 1.1, py - 1.1, 0.7, 0, Math.PI * 2); ctx.fill();
       });
       ctx.strokeStyle = '#2a221e'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(221, 162); ctx.quadraticCurveTo(229, 157, 237, 162); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(243, 162); ctx.quadraticCurveTo(251, 157, 259, 162); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(221, 162); ctx.quadraticCurveTo(229, 157 - struggle * 2, 237, 162); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(243, 162); ctx.quadraticCurveTo(251, 157 - struggle * 2, 259, 162); ctx.stroke();
     }
 
     // Nose.
@@ -439,14 +683,18 @@
     ctx.beginPath(); ctx.ellipse(236, 180, 1.5, 1, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(244, 180, 1.5, 1, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Mouth: neutral, relieved, open wide while struggling, then slack.
-    var opened = Math.max(dead, struggle * 0.85);
+    // Mouth: gaping in silent asphyxiation, dark blood pooling inside, then slack.
+    var opened = Math.max(dead * 0.95, struggle * 0.8 + jawStrain * 0.3);
     if (opened > 0.05) {
-      ctx.fillStyle = '#2b1414';
-      ctx.beginPath(); ctx.ellipse(240, 191 + opened * 1.5, 8 + opened * 2, 3.5 + opened * 3.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#4b2a24'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = 'rgba(178,160,140,0.55)';
+      ctx.fillStyle = '#230d0f';
+      ctx.beginPath(); ctx.ellipse(240, 191 + opened * 1.6, 8 + opened * 2.5, 3.4 + opened * 3.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = asphyxia > 0.2 ? '#4d1f24' : '#4b2a24'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = 'rgba(178,160,140,0.5)';
       ctx.beginPath(); ctx.rect(234 - opened, 188 + opened * 1.5, 12 + opened * 2, 1.6); ctx.fill();
+      if (bloodAmt > 0.08) {
+        ctx.fillStyle = 'rgba(118,16,18,' + (0.85 * bloodAmt) + ')';
+        ctx.beginPath(); ctx.ellipse(240, 194 + opened * 1.8, 6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+      }
     } else if (win > 0.05) {
       ctx.strokeStyle = '#5e3b31'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(231, 188); ctx.quadraticCurveTo(240, 194 + win * 2, 249, 188); ctx.stroke();
@@ -475,54 +723,102 @@
   }
 
   function drawBlood(ctx, t) {
-    // The flow begins only after the struggling stops.
-    if (t < 2.45) return;
-    var age = t - 2.45;
-    var a = clamp(age / 0.5, 0, 1) * (1 - clamp((age - 12) / 6, 0, 1) * 0.6);
+    // Begins seeping from mouth/neck during late struggle (0.9s), ruptures heavily by 2.2s.
+    if (t < 0.9) return;
+    var early = clamp((t - 0.9) / 1.1, 0, 1);
+    var rupture = clamp((t - 2.15) / 0.55, 0, 1);
+    var a = Math.max(early * 0.55, rupture) * (1 - clamp((t - 15) / 7, 0, 1) * 0.45);
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-    // A thin stream from the mouth and a stain at each corner.
-    ctx.strokeStyle = 'rgba(108,23,23,' + (0.85 * a) + ')'; ctx.lineWidth = 3.4;
-    ctx.beginPath(); ctx.moveTo(240, 195); ctx.bezierCurveTo(239, 203, 242, 210, 238, 220); ctx.stroke();
-    ctx.strokeStyle = 'rgba(158,43,40,' + (0.35 * a) + ')'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(239, 196); ctx.quadraticCurveTo(238, 207, 237, 216); ctx.stroke();
-    ctx.fillStyle = 'rgba(104,22,22,' + (0.75 * a) + ')';
-    ctx.beginPath(); ctx.ellipse(232, 192, 4.2, 2.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(248, 192, 4.2, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    // Thick crimson tracks from the mouth corners & chin down onto the neck/collar.
+    ctx.strokeStyle = 'rgba(112,16,18,' + (0.92 * a) + ')'; ctx.lineWidth = 3.8;
+    ctx.beginPath(); ctx.moveTo(240, 195); ctx.bezierCurveTo(239, 203, 242, 211, 238, 224); ctx.stroke();
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(232, 193); ctx.bezierCurveTo(230, 201, 233, 209, 231, 218); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(248, 193); ctx.bezierCurveTo(250, 201, 247, 210, 249, 220); ctx.stroke();
+    ctx.strokeStyle = 'rgba(164,34,32,' + (0.4 * a) + ')'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(239, 196); ctx.quadraticCurveTo(238, 208, 237, 219); ctx.stroke();
+    ctx.fillStyle = 'rgba(104,16,18,' + (0.85 * a) + ')';
+    ctx.beginPath(); ctx.ellipse(231.5, 192, 4.8, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(248.5, 192, 4.8, 2.8, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Heavier drops falling from the chin onto the collar.
-    ctx.fillStyle = 'rgba(116,26,26,' + (0.9 * a) + ')';
-    for (var i = 0; i < 6; i++) {
-      var cycle = (age - 0.12 - i * 0.24) % 1.75;
-      if (cycle < 0) continue;
-      var y = 198 + cycle * 64;
-      var x = 236 + i * 1.5 + Math.sin(cycle * 3.5 + i) * 2;
-      droplet(ctx, x, y, 0.85 + (i % 3) * 0.18);
+    // Nosebleed tracks from both nostrils into the mouth/chin.
+    if (rupture > 0.05) {
+      ctx.strokeStyle = 'rgba(116,18,20,' + (0.88 * rupture) + ')'; ctx.lineWidth = 2.3;
+      ctx.beginPath(); ctx.moveTo(236, 181); ctx.quadraticCurveTo(235, 186, 237, 191); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(244, 181); ctx.quadraticCurveTo(245, 187, 243, 192); ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(94,20,20,' + (0.6 * a) + ')';
-    ctx.beginPath(); ctx.ellipse(233, 220, 8, 4, -0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(248, 220, 7, 3.5, 0.2, 0, Math.PI * 2); ctx.fill();
 
-    // Two dark-red tracks from the eyes down over the cheeks.
-    [[229, -1], [251, 1]].forEach(function (eye, idx) {
-      var ex = eye[0], side = eye[1];
-      ctx.strokeStyle = 'rgba(116,26,26,' + (0.82 * a) + ')'; ctx.lineWidth = 3.6;
-      ctx.beginPath();
-      ctx.moveTo(ex, 165);
-      ctx.bezierCurveTo(ex + side * 2, 175, ex + side * 5, 186, ex + side * 2, 199);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(166,47,43,' + (0.35 * a) + ')'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(ex - 0.8, 167); ctx.quadraticCurveTo(ex + side * 2, 183, ex + side * 1, 194); ctx.stroke();
-      ctx.fillStyle = 'rgba(105,22,22,' + (0.8 * a) + ')';
-      ctx.beginPath(); ctx.ellipse(ex + side * 2, 199, 4.2, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(116,26,26,' + (0.85 * a) + ')';
-      for (var j = 0; j < 3; j++) {
-        var cyc = (age - 0.2 - j * 0.32 - idx * 0.15) % 1.9;
-        if (cyc < 0) continue;
-        droplet(ctx, ex + side * 2 + Math.sin(cyc * 3) * 1.5, 200 + cyc * 55, 0.8);
+    // Heavy drops falling from chin, torn neck, and slack fingertips down to the floor.
+    ctx.fillStyle = 'rgba(118,18,20,' + (0.94 * a) + ')';
+    for (var i = 0; i < 8; i++) {
+      var cycle = (t - 1.3 - i * 0.27) % 1.45;
+      if (cycle < 0) continue;
+      var fall = cycle / 1.45;
+      var y = 198 + fall * fall * 412;
+      var x = 233 + (i % 5) * 3.4 + Math.sin(cycle * 2.5 + i) * 1.4;
+      droplet(ctx, x, y, 0.9 + (i % 3) * 0.22);
+    }
+    if (t > 2.55) {
+      // Dripping from the bloodied hanging fingertips once the arms drop limp.
+      for (var k = 0; k < 4; k++) {
+        var fCycle = (t - 2.55 - k * 0.42) % 1.3;
+        if (fCycle < 0) continue;
+        var fFall = fCycle / 1.3;
+        var fx = k % 2 === 0 ? 150 + (k * 2) : 330 - (k * 2);
+        droplet(ctx, fx, 412 + fFall * fFall * 198, 0.85);
       }
-    });
+    }
+
+    // Thick blood tracks from both eyes down over the cheeks and jaw.
+    if (t > 1.65) {
+      var eyeAge = clamp((t - 1.65) / 0.7, 0, 1);
+      [[229, -1], [251, 1]].forEach(function (eye, idx) {
+        var ex = eye[0], side = eye[1];
+        ctx.strokeStyle = 'rgba(116,18,20,' + (0.9 * eyeAge * a) + ')'; ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(ex, 165);
+        ctx.bezierCurveTo(ex + side * 2, 176, ex + side * 5, 187, ex + side * 2, 201);
+        ctx.stroke();
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(ex + side * 4, 166);
+        ctx.bezierCurveTo(ex + side * 6, 178, ex + side * 8, 189, ex + side * 5, 198);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(170,40,36,' + (0.38 * eyeAge * a) + ')'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(ex - 0.8, 167); ctx.quadraticCurveTo(ex + side * 2, 183, ex + side * 1, 196); ctx.stroke();
+        ctx.fillStyle = 'rgba(105,16,18,' + (0.85 * eyeAge * a) + ')';
+        ctx.beginPath(); ctx.ellipse(ex + side * 2, 200, 4.8, 3, 0, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawFloorBlood(ctx, since) {
+    if (since < 1.9) return;
+    var grow = clamp((since - 1.9) / 2.6, 0, 1);
+    var poolAlpha = clamp((since - 1.9) / 0.8, 0, 1) * 0.88;
+    var rx = 14 + grow * 62;
+    var ry = 3 + grow * 11;
+    ctx.save();
+    var g = ctx.createRadialGradient(240, 616, 2, 240, 616, rx);
+    g.addColorStop(0, 'rgba(72,7,9,' + poolAlpha + ')');
+    g.addColorStop(0.65, 'rgba(98,12,14,' + (poolAlpha * 0.92) + ')');
+    g.addColorStop(1, 'rgba(48,6,8,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(240, 616, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    // Glossy wet rim & splatter droplets on the floor.
+    ctx.fillStyle = 'rgba(132,22,24,' + (poolAlpha * 0.55) + ')';
+    ctx.beginPath(); ctx.ellipse(235, 614, rx * 0.45, ry * 0.35, -0.05, 0, Math.PI * 2); ctx.fill();
+    if (grow > 0.15) {
+      ctx.fillStyle = 'rgba(92,12,14,' + (poolAlpha * 0.8) + ')';
+      [[-42, 4, 3.2], [38, 3, 2.8], [-22, -5, 2.4], [52, -2, 2.2], [-58, 1, 2.0]].forEach(function (s) {
+        if (Math.abs(s[0]) < rx * 1.15) {
+          ctx.beginPath(); ctx.ellipse(240 + s[0], 616 + s[1], s[2] * 1.6, s[2] * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
     ctx.restore();
   }
 
@@ -568,6 +864,19 @@
     }
   }
 
+  function pulseBurst(t, center, width) {
+    var d = (t - center) / width;
+    return Math.exp(-d * d);
+  }
+
+  function heartbeatWave(t, rateHz) {
+    // Realistic lub-dub double cardiac peak per cycle.
+    var phase = (t * rateHz) % 1;
+    var lub = Math.exp(-Math.pow((phase - 0.12) / 0.055, 2));
+    var dub = 0.68 * Math.exp(-Math.pow((phase - 0.28) / 0.05, 2));
+    return clamp(lub + dub, 0, 1);
+  }
+
   function drawScene(canvas, view, now) {
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -580,53 +889,174 @@
 
     var lost = view.phase === 'lose';
     var won = view.phase === 'win';
-    var since = lost && view.endAt ? (now - view.endAt) / 1000 : 0;
-    // 0.35–2.7s: frantic struggle. After that: limp, slow sway, blood.
-    var struggle = lost ? clamp((since - 0.35) / 0.45, 0, 1) * clamp((2.7 - since) / 0.45, 0, 1) : 0;
-    var dead = lost ? clamp((since - 2.45) / 0.55, 0, 1) : 0;
+    var since = lost && view.endAt ? Math.max(0, (now - view.endAt) / 1000) : 0;
+
+    // Physical timeline on defeat:
+    // 0.00–0.22s: drop slack & rope snap taut
+    // 0.22–2.20s: irregular agonistic struggle bursts + chest/cardiac palpitations
+    // 2.20–2.70s: strength fails, limbs fall limp, fading final twitches
+    // 2.70s+:     deadweight damped pendulum sway & blood
+    var spasmEnv = 0, palpBeat = 0;
+    var dropY = 0;
+    var ropeAngle = 0, bodyTilt = 0, ropeGripPullX = 0;
+    var reachL = 0, reachR = 0, armSwayL = 0, armSwayR = 0, elbowL = 0, elbowR = 0;
+    var handTremorL = 0, handTremorR = 0, clenchL = 0, clenchR = 0;
+    var hipL = 0, kneeL = 0, bootL = 0, hipR = 0, kneeR = 0, bootR = 0;
+    var chestHeave = 0, shoulderY = 0, headTilt = 0, jawStrain = 0;
+    var asphyxia = 0, bloodAmt = 0, eyeJitterX = 0, eyeJitterY = 0;
+
+    var dead = lost ? clamp((since - 2.25) / 0.52, 0, 1) : 0;
     var winAmt = won && view.endAt ? clamp((now - view.endAt) / 900, 0, 1) : 0;
-    var darkness = lost ? clamp(since / 3.2, 0, 1) * 0.5 : 0;
+    var darkness = lost ? clamp(since / 3.4, 0, 1) * 0.42 : 0;
 
-    drawBackground(ctx, now / 1000, 0);
-    drawGallows(ctx);
-
-    var sway = 0, bobX = 0, bobY = 0;
     if (lost) {
-      var ramp = clamp(since / 1.4, 0, 1);
-      var slow = Math.sin(since * 1.85) * 0.03 * ramp * (1 - struggle * 0.7);
-      var flap = (Math.sin(since * 8.5) * 0.055 + Math.sin(since * 13.7) * 0.018) * struggle;
-      var palp = (Math.sin(since * 37) * 0.006 + Math.sin(since * 23) * 0.004) * struggle;
-      sway = slow + flap + palp;
-      bobX = Math.sin(since * 17) * 3 * struggle;
-      bobY = (Math.sin(since * 9.5) * 5 + Math.sin(since * 21) * 2) * struggle + dead * 6;
+      // 1. Sudden initial drop onto the rope with damped spring rebound.
+      if (since < 0.22) {
+        var dp = since / 0.22;
+        dropY = 10 * dp * dp;
+      } else {
+        var postDrop = since - 0.22;
+        dropY = 10 + Math.exp(-7.5 * postDrop) * Math.sin(20 * postDrop) * 4.5;
+      }
+
+      // 2. Organic multi-burst struggle / convulsion curve (irregular, decaying).
+      var gateIn = clamp((since - 0.18) / 0.10, 0, 1);
+      var gateOut = clamp((2.82 - since) / 0.25, 0, 1);
+      spasmEnv = gateIn * gateOut * clamp(
+        1.00 * pulseBurst(since, 0.55, 0.27) +
+        0.95 * pulseBurst(since, 1.24, 0.29) +
+        0.62 * pulseBurst(since, 1.90, 0.24) +
+        0.24 * pulseBurst(since, 2.40, 0.14),
+        0, 1
+      );
+
+      // 3. Chest heaving (panicked gasps) & cardiac palpitation (lub-dub throb).
+      var gaspCycle = Math.pow(Math.max(0, Math.sin(since * 5.4 - 0.4)), 2) * 0.65 +
+                      Math.pow(Math.max(0, Math.sin(since * 8.6 + 1.1)), 3) * 0.35;
+      chestHeave = spasmEnv * clamp(gaspCycle, 0, 1);
+      var heartRate = 2.45 - clamp(since / 2.6, 0, 1) * 0.9;
+      var heartLife = gateIn * clamp((2.65 - since) / 0.35, 0, 1);
+      palpBeat = heartbeatWave(since, heartRate) * heartLife * (0.55 + 0.45 * spasmEnv);
+
+      // Asphyxiation flush builds fast; bleeding ramps from neck/mouth/eyes.
+      asphyxia = clamp((since - 0.25) / 1.4, 0, 1);
+      bloodAmt = clamp((since - 0.75) / 1.65, 0, 1);
+
+      // Subtle shoulder hunch during strain, then heavy slump when dead.
+      shoulderY = -2.8 * chestHeave + dead * 3.5;
+
+      // Rope elongation synced to body weight + pulling up on the rope.
+      var tugY = -chestHeave * 2.6 * spasmEnv + dead * 4.0;
+      dropY = dropY + tugY;
+
+      // 4. Heavy pendulum swing of the rope from the beam ring + kick impulses.
+      var decayAfterDeath = Math.exp(-0.09 * Math.max(0, since - 2.5));
+      var pendulum = Math.sin(since * 1.92 - 0.35) * 0.036 * clamp(since / 0.75, 0, 1) * decayAfterDeath;
+      var kickImpulse = (Math.sin(since * 4.1) * 0.03 + Math.sin(since * 6.7 + 0.8) * 0.014) * spasmEnv;
+      ropeAngle = pendulum + kickImpulse;
+
+      // 5. Secondary body tilt around the noose (double-pendulum lag).
+      bodyTilt = -kickImpulse * 0.42 +
+                 Math.sin(since * 5.4 + 1.4) * 0.024 * spasmEnv +
+                 Math.sin(since * 1.92 - 1.05) * 0.018 * dead * decayAfterDeath;
+
+      // 6. Hands & arms: left arm reaches high onto the vertical rope above the head,
+      //    right arm claws directly at the noose knot on the throat, with severe tremors.
+      var reachUp = clamp((since - 0.16) / 0.20, 0, 1);
+      var armDropP = clamp((since - 2.05) / 0.50, 0, 1);
+      var armHold = 1 - Math.pow(armDropP, 1.75);
+      var seriousShakeL = Math.sin(since * 33) * 0.052 + Math.sin(since * 47 + 0.9) * 0.028;
+      var seriousShakeR = Math.sin(since * 31 + 1.4) * 0.055 + Math.cos(since * 43) * 0.03;
+
+      reachL = reachUp * armHold * clamp(0.95 + 0.06 * Math.sin(since * 8.2), 0, 1.04);
+      reachR = reachUp * armHold * clamp(0.98 + 0.07 * Math.sin(since * 7.6 + 1.3), 0, 1.07);
+      elbowL = (seriousShakeL + Math.sin(since * 9.5) * 0.11) * spasmEnv * armHold;
+      elbowR = (seriousShakeR + Math.sin(since * 8.8 + 1.9) * 0.12) * spasmEnv * armHold;
+      handTremorL = (Math.sin(since * 41) * 0.16 + Math.sin(since * 23) * 0.09) * spasmEnv * armHold;
+      handTremorR = (Math.sin(since * 39 + 1.1) * 0.18 + Math.cos(since * 27) * 0.10) * spasmEnv * armHold;
+      clenchL = clamp((0.68 + 0.32 * Math.sin(since * 11)) * reachUp * armHold, 0, 1);
+      clenchR = clamp((0.72 + 0.28 * Math.cos(since * 12.5)) * reachUp * armHold, 0, 1);
+
+      // Upper hand physically yanks the vertical rope slightly left/right while gripping.
+      ropeGripPullX = -Math.sin(since * 8.5) * 3.2 * spasmEnv * armHold;
+
+      if (since > 2.45) {
+        var limpT = since - 2.45;
+        var dropBounce = Math.exp(-2.4 * limpT) * Math.sin(limpT * 5.8) * 0.085;
+        armSwayL = dropBounce + ropeAngle * 0.35;
+        armSwayR = -dropBounce * 0.85 - ropeAngle * 0.35;
+      }
+
+      // 7. Articulated kicking legs (asymmetric hip, knee bend, and downward toe tension).
+      var legDecay = since > 2.1 ? Math.exp(-3.4 * (since - 2.1)) : 1;
+      var kickWaveL = Math.sin(since * 6.4) * 0.72 + Math.sin(since * 10.3 + 0.6) * 0.28;
+      var kickWaveR = Math.sin(since * 6.4 + 2.55) * 0.72 + Math.sin(since * 9.7 + 2.1) * 0.28;
+      hipL = clamp(kickWaveL * 0.19, -0.07, 0.21) * spasmEnv * legDecay +
+             (since > 2.3 ? Math.exp(-1.9 * (since - 2.3)) * Math.sin((since - 2.3) * 4.8) * 0.03 * legDecay : 0) + dead * 0.025;
+      hipR = clamp(kickWaveR * 0.19, -0.07, 0.21) * spasmEnv * legDecay +
+             (since > 2.3 ? Math.exp(-1.9 * (since - 2.3)) * Math.sin((since - 2.3) * 4.8 + 0.7) * 0.03 * legDecay : 0) + dead * 0.02;
+      kneeL = Math.max(0, (0.36 + 0.28 * Math.sin(since * 7.2 + 0.5)) * spasmEnv * legDecay) + dead * 0.04;
+      kneeR = Math.max(0, (0.36 + 0.28 * Math.sin(since * 7.2 + 3.1)) * spasmEnv * legDecay) + dead * 0.04;
+      bootL = -(0.24 * spasmEnv + dead * 0.16);
+      bootR = -(0.24 * spasmEnv + dead * 0.16);
+
+      // 8. Head strain, choking tilt & frantic pupil jitter.
+      headTilt = Math.sin(since * 7.8) * 0.055 * spasmEnv + Math.sin(since * 26) * 0.012 * spasmEnv;
+      jawStrain = clamp(chestHeave * 0.85 + palpBeat * 0.35, 0, 1);
+      eyeJitterX = Math.sin(since * 23) * 1.1 * spasmEnv;
+      eyeJitterY = Math.cos(since * 19) * 0.7 * spasmEnv;
     } else {
-      sway = Math.sin(now / 2700) * 0.0035;
+      ropeAngle = Math.sin(now / 2700) * 0.0035;
     }
 
+    drawBackground(ctx, now / 1000, 0);
+    if (lost) drawFloorBlood(ctx, since);
+    drawGallows(ctx);
+
     ctx.save();
-    ctx.translate(240, 99); ctx.rotate(sway); ctx.translate(-240, -99);
+    ctx.translate(240, 99); ctx.rotate(ropeAngle); ctx.translate(-240, -99);
 
     if (winAmt > 0) drawWinGlow(ctx, winAmt, now / 1000);
 
-    // The rope stays attached to the beam and stretches as he pulls against it.
+    // Back/vertical rope shaft stays attached to the iron ring and stretches with body weight.
     withPart(ctx, view, 'rope', now, function () {
-      ctx.save();
-      ctx.translate(240, 99); ctx.scale(1, 1 + 0.05 * struggle); ctx.translate(-240, -99);
-      drawRope(ctx);
-      ctx.restore();
+      drawRope(ctx, lost ? clamp((since - 0.12) / 0.12, 0, 1) : 0, dropY, ropeGripPullX, bloodAmt);
     });
 
-    // Only the body jerks and bobs; the rope keeps its anchor.
+    // Body pivots from the noose knot at the neck so rope and neck stay locked.
+    var nooseY = 203 + dropY;
     ctx.save();
-    ctx.translate(bobX, bobY);
-    var reach = struggle * (0.88 + 0.12 * Math.sin(since * 18)) * (1 - dead);
+    ctx.translate(240, nooseY);
+    ctx.rotate(bodyTilt);
+    ctx.translate(-240, -203);
 
-    withPart(ctx, view, 'leftLeg', now, function () { mirroredPart(ctx, 1, drawLegLeft); });
-    withPart(ctx, view, 'rightLeg', now, function () { mirroredPart(ctx, -1, drawLegLeft); });
-    withPart(ctx, view, 'torso', now, function () { drawTorso(ctx); });
-    withPart(ctx, view, 'leftArm', now, function () { mirroredPart(ctx, 1, function (c) { drawArmLeft(c, reach); }); });
-    withPart(ctx, view, 'rightArm', now, function () { mirroredPart(ctx, -1, function (c) { drawArmLeft(c, reach); }); });
-    withPart(ctx, view, 'head', now, function () { drawHead(ctx, dead, winAmt, false, struggle); });
+    withPart(ctx, view, 'leftLeg', now, function () {
+      mirroredPart(ctx, 1, function (c) { drawLegLeft(c, hipL, kneeL, bootL); });
+    });
+    withPart(ctx, view, 'rightLeg', now, function () {
+      mirroredPart(ctx, -1, function (c) { drawLegLeft(c, hipR, kneeR, bootR); });
+    });
+    withPart(ctx, view, 'torso', now, function () {
+      drawTorso(ctx, chestHeave, palpBeat, shoulderY, bloodAmt);
+    });
+    withPart(ctx, view, 'head', now, function () {
+      drawHead(ctx, dead, winAmt, false, spasmEnv, headTilt, jawStrain, asphyxia, bloodAmt, eyeJitterX, eyeJitterY);
+    });
+    // Front noose wraps visibly around the neck in front of the throat.
+    withPart(ctx, view, 'rope', now, function () {
+      drawFrontNoose(ctx, dropY, bloodAmt);
+    });
+    // Arms drawn after head & front noose so clawing hands visibly grip the rope & knot.
+    withPart(ctx, view, 'leftArm', now, function () {
+      mirroredPart(ctx, 1, function (c) {
+        drawArmLeft(c, reachL, elbowL, armSwayL, shoulderY, 2.38, 2.02, clenchL, bloodAmt, handTremorL);
+      });
+    });
+    withPart(ctx, view, 'rightArm', now, function () {
+      mirroredPart(ctx, -1, function (c) {
+        drawArmLeft(c, reachR, elbowR, armSwayR, shoulderY, -0.84, -2.20, clenchR, bloodAmt, handTremorR);
+      });
+    });
     drawBlood(ctx, since);
     ctx.restore();
     ctx.restore();

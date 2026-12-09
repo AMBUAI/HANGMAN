@@ -64,7 +64,15 @@
     win: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.5, 'sine', 0.05, i * 0.11); }); },
     lose: function () { tone(196, 1.1, 'sawtooth', 0.035, 0, 62); noise(0.9, 0.05, 300, 0.1); },
     defeat: function () { tone(72, 1.8, 'sine', 0.06, 0, 48); noise(1.4, 0.03, 240, 0.25); },
-    strain: function () { noise(1.9, 0.06, 1100); tone(108, 1.7, 'triangle', 0.022, 0, 150); },
+    strain: function () {
+      noise(1.9, 0.06, 1100);
+      tone(108, 1.7, 'triangle', 0.022, 0, 150);
+      [0.05, 0.46, 0.92, 1.46].forEach(function (d, i) {
+        var gain = 0.058 - i * 0.008;
+        tone(54, 0.11, 'sine', gain, d, 36);
+        tone(46, 0.13, 'sine', gain * 0.72, d + 0.13, 32);
+      });
+    },
     death: function () { tone(84, 0.9, 'sine', 0.075, 0, 42); noise(0.5, 0.045, 360); },
     hint: function () { tone(880, 0.16, 'triangle', 0.045); tone(1170, 0.22, 'sine', 0.03, 0.08); },
     duplicate: function () { tone(210, 0.09, 'square', 0.02); }
